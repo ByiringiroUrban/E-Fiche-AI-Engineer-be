@@ -1,0 +1,258 @@
+{
+  "info": {
+    "_postman_id": "9b2de98d-9ed9-4b51-99f0-82ff9f2f2a1c",
+    "name": "Clinical Transcription QC Backend",
+    "description": "Postman collection for FastAPI backend endpoints: health, enqueue, get result, apply corrections (PATCH).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "consultationId",
+      "value": "101"
+    },
+    {
+      "key": "audioFilePath",
+      "value": "D:/New Downloads/E-Fiche-AI-Enginner/backend/uploads/sample.wav"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has ok=true', function () {",
+              "  var jsonData = pm.response.json();",
+              "  pm.expect(jsonData.ok).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enqueue by Path (JSON)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"audio_file_path\": \"{{audioFilePath}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/consultations/{{consultationId}}/process/by-path",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consultations",
+            "{{consultationId}}",
+            "process",
+            "by-path"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Queued response shape is valid', function () {",
+              "  var jsonData = pm.response.json();",
+              "  pm.expect(jsonData).to.have.property('consultation_id');",
+              "  pm.expect(jsonData.status).to.eql('queued');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enqueue by Upload (multipart/form-data)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "audio_file",
+              "type": "file",
+              "src": ""
+            },
+            {
+              "key": "audio_file_path",
+              "value": "",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/consultations/{{consultationId}}/process",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consultations",
+            "{{consultationId}}",
+            "process"
+          ]
+        },
+        "description": "Use either audio_file (recommended) OR audio_file_path. Do not leave both empty."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Queued response shape is valid', function () {",
+              "  var jsonData = pm.response.json();",
+              "  pm.expect(jsonData.status).to.eql('queued');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get Consultation Result",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/consultations/{{consultationId}}/result",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consultations",
+            "{{consultationId}}",
+            "result"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 or 404', function () {",
+              "  pm.expect([200, 404]).to.include(pm.response.code);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "  pm.test('Result status is valid', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(['queued', 'processing', 'complete', 'needs_review', 'flagged']).to.include(jsonData.status);",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Apply Human Corrections (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinical_data\": {\n    \"chief_complaint\": \"fever and headache\",\n    \"vital_signs\": { \"temperature\": \"38.0 C\", \"blood_pressure\": \"120/80\" },\n    \"diagnosis\": \"uncomplicated malaria\",\n    \"medications\": [\n      { \"name\": \"artemether-lumefantrine\", \"dose\": \"1 tab\", \"frequency\": \"twice daily\" }\n    ],\n    \"follow_up\": \"Return in 3 days if not improved.\"\n  },\n  \"status\": \"complete\",\n  \"flags\": [\"Manually reviewed: structured data saved from review console.\"]\n}\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/consultations/{{consultationId}}/result",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "consultations",
+            "{{consultationId}}",
+            "result"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200 or 404', function () {",
+              "  pm.expect([200, 404]).to.include(pm.response.code);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "  pm.test('Patched result has status', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('status');",
+              "    pm.expect(jsonData).to.have.property('clinical_data');",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+celery
+redis
+python-multipart
+pydantic
+openai
+sqlalchemy
+psycopg2-binary
+pgvector
+python-dotenv
+
