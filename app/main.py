@@ -7,7 +7,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.cache import get_cached_result
-from app.db import init_db
+from app.db import get_engine, init_db
 from app.repository import get_result, upsert_result
 from app.schemas import (
     ConsultationCorrectionRequest,
@@ -36,6 +36,7 @@ app.add_middleware(
 
 @app.on_event("startup")
 def on_startup() -> None:
+    get_engine()  # Establish and verify the DB connection (with retry) before any ORM work.
     init_db()
     ensure_vector_schema()
 
