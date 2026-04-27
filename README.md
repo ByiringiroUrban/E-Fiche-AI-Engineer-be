@@ -50,11 +50,17 @@ copy .env.example .env
 Recommended values:
 - `OPENAI_STUB_MODE=1` for local test without OpenAI API usage
 - `OPENAI_API_KEY=` 
+- `OPENAI_ASR_MODEL=whisper-1` (used when `OPENAI_STUB_MODE=0`)
 - `DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/clinical_qc`
 - `CELERY_BROKER_URL=redis://localhost:6379/0`
 - `CELERY_RESULT_BACKEND=redis://localhost:6379/0`
 - `REDIS_URL=redis://localhost:6379/1`
 - `PGVECTOR_ENABLED=0` 
+
+If you want real OpenAI behavior (non-stub transcription + extraction), set:
+- `OPENAI_STUB_MODE=0`
+- `OPENAI_API_KEY=<your_key>`
+- restart both worker and API after saving `.env`
 
 
 ### 3) Start worker and API
